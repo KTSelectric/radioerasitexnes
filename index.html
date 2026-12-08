@@ -50,6 +50,7 @@ button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(-
 .pass{color:var(--ok)}.fail{color:var(--bad)}
 .mut{color:var(--mut);font-size:14px}
 input[type=number]{font:inherit;width:84px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--btn);color:var(--tx)}
+.ex{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--btn);border-left:4px solid var(--acc);font-size:15px}
 .rev{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
 .rev .w{color:var(--bad)}.rev .c{color:var(--ok)}
 @media(max-width:520px){.grid{grid-template-columns:1fr}.q{font-size:17px}}
@@ -69,6 +70,7 @@ function toggleTheme(){const d=document.documentElement,t=d.dataset.theme==='dar
 setThIcon();
 </script>
 <script src="questions.js"></script>
+<script src="expl.js"></script>
 <script>
 const CAT={A:'Α΄ Τεχνικά',B:'Β΄ Λειτουργικοί κανόνες',C:'Γ΄ Νομικό πλαίσιο'};
 const app=document.getElementById('app');
@@ -140,13 +142,14 @@ function show(){
    <div class="q">${esc(q.q)}</div>
    ${q.img?`<img class="fig" src="${q.img}" alt="σχήμα">`:''}
    <div id="opts">${opts(q).map(i=>`<button class="opt" data-i="${i}" onclick="pick(${i})"><span class="n">${i+1}</span><span>${esc(q.o[i])}</span></button>`).join('')}</div>
+   <div id="ex"></div>
    <div class="row">
      <button onclick="nav(-1)" ${r.i?'':'disabled'}>← Πίσω</button>
      ${r.mode==='e'?`<button onclick="finish()">Τέλος εξέτασης</button>`:''}
      <button class="pri" onclick="nav(1)">${r.i===n-1?(r.mode==='e'?'Βαθμολογία':'Τέλος'):'Επόμενη →'}</button>
    </div></div>`;
   const prev=r.mode==='e'?r.ans[q.id]:(r.done||{})[q.id];
-  if(prev!==undefined)mark(prev,r.mode==='p');
+  if(prev!==undefined){mark(prev,r.mode==='p');if(r.mode==='p')document.getElementById('ex').innerHTML=exHtml(q)}
 }
 function mark(i,reveal){
   const q=run.list[run.i];
@@ -156,6 +159,7 @@ function mark(i,reveal){
     else if(k===i)b.classList.add('sel');
   });
 }
+function exHtml(q){const e=(typeof E!=='undefined')&&E[q.id];return e?`<div class="ex">💡 ${esc(e)}</div>`:''}
 function pick(i){
   const r=run,q=r.list[r.i];
   if(r.mode==='e'){r.ans[q.id]=i;show();return}
@@ -165,7 +169,7 @@ function pick(i){
   const good=i===q.a-1;
   good?r.ok++:r.bad++;
   const s=S.st[q.id]||[0,0,0];s[good?0:1]++;s[2]=good?1:0;S.st[q.id]=s;save();
-  mark(i,true);
+  mark(i,true);document.getElementById('ex').innerHTML=exHtml(q);
 }
 function nav(d){
   const r=run;r.i+=d;
@@ -186,7 +190,7 @@ function finish(){
     const s=S.st[q.id]||[0,0,0];s[good?0:1]++;s[2]=good?1:0;S.st[q.id]=s;
     if(!good)rows.push(`<div class="rev"><b>#${q.id}</b> ${esc(q.q)}<br>
       <span class="w">Εσύ: ${a===undefined?'— (κενό)':esc(q.o[a])}</span><br>
-      <span class="c">Σωστό: ${esc(q.o[q.a-1])}</span></div>`);
+      <span class="c">Σωστό: ${esc(q.o[q.a-1])}</span>${exHtml(q)}</div>`);
   });
   save();
   const pass=ok>=80;
