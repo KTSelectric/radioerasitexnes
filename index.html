@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ραδιοερασιτέχνες – Εξάσκηση Κατηγορία 1</title>
+<style>
+:root{--bg:#0f1720;--card:#18232f;--line:#2a3a4a;--tx:#e6edf3;--mut:#8aa0b4;--acc:#f59e0b;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header h1{font-size:18px;margin:0;flex:1}
+header h1 span{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#223142;color:var(--tx);border-radius:10px;padding:10px 14px}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button{text-align:left;padding:14px}
+.grid button b{display:block;font-size:16px}
+.grid button small{color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{padding:6px 12px;border-radius:20px;font-size:14px}
+.chips button.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-bottom:8px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.q{font-size:18px;font-weight:600;margin:4px 0 12px}
+.fig{width:100%;border-radius:8px;background:#fff;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;font-size:16px}
+.opt.ok{background:#14532d;border-color:var(--ok)}
+.opt.bad{background:#5f1d1d;border-color:var(--bad)}
+.opt:disabled{cursor:default;opacity:1}
+.row{display:flex;gap:8px;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.big{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
+.pass{color:var(--ok)}.fail{color:var(--bad)}
+.stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+.mut{color:var(--mut);font-size:14px}
+input[type=number]{font:inherit;width:80px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0b1218;color:var(--tx)}
+.rev{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rev .w{color:var(--bad)}.rev .c{color:var(--ok)}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>📻 Ραδιοερασιτέχνες <span>Κατηγορία 1</span></h1><button id="home" onclick="home()">Αρχική</button></header>
+<div id="app"></div>
+</div>
+<script src="questions.js"></script>
+<script>
+const CAT={A:'Α΄ Τεχνικά',B:'Β΄ Λειτουργικοί κανόνες',C:'Γ΄ Νομικό πλαίσιο'};
+const app=document.getElementById('app');
+let S=load();
+function load(){try{return JSON.parse(localStorage.getItem('rq'))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem('rq',JSON.stringify(S))}catch(e){}}
+S.st=S.st||{}; // id -> [right, wrong, lastWasRight]
+S.skipA=S.skipA||false;
+const byId=Object.fromEntries(Q.map(q=>[q.id,q]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wrongs=()=>Q.filter(q=>S.st[q.id]&&S.st[q.id][2]===0);
+const seen=()=>Q.filter(q=>S.st[q.id]).length;
+let run=null;
+
+function home(){
+  run=null;
+  const w=wrongs().length, sn=seen();
+  const cnt=c=>Q.filter(q=>q.cat===c).length;
+  app.innerHTML=`
+  <div class="card">
+    <div class="stat"><span>Ερωτήσεις συνολικά</span><b>${Q.length}</b></div>
+    <div class="stat"><span>Έχεις δει</span><b>${sn} (${Math.round(sn/Q.length*100)}%)</b></div>
+    <div class="stat"><span>Λάθη για επανάληψη</span><b>${w}</b></div>
+  </div>
+  <div class="card">
+    <b>🎓 Δοκιμαστική εξέταση</b>
+    <p class="mut">100 ερωτήσεις όπως στην πραγματική: 50 Τεχνικά, 30 Λειτουργικοί κανόνες, 20 Νομικό πλαίσιο. Περνάς με 80/100. Οι απαντήσεις φαίνονται στο τέλος.</p>
+    <button class="pri" onclick="startExam()">Ξεκίνα εξέταση</button>
+  </div>
+  <div class="card">
+    <b>✏️ Εξάσκηση</b>
+    <p class="mut">Βλέπεις αμέσως αν απάντησες σωστά ή λάθος.</p>
+    <div class="grid">
+      <button onclick="practice(Q)"><b>Όλες τυχαία</b><small>${Q.length} ερωτήσεις</small></button>
+      <button onclick="practice(Q.filter(q=>!S.st[q.id]))"><b>Μόνο καινούριες</b><small>${Q.length-sn} που δεν έχεις δει</small></button>
+      <button onclick="practice(Q.filter(q=>q.cat==='A'))"><b>${CAT.A}</b><small>${cnt('A')} ερωτήσεις</small></button>
+      <button onclick="practice(Q.filter(q=>q.cat==='B'))"><b>${CAT.B}</b><small>${cnt('B')} ερωτήσεις</small></button>
+      <button onclick="practice(Q.filter(q=>q.cat==='C'))"><b>${CAT.C}</b><small>${cnt('C')} ερωτήσεις</small></button>
+      <button onclick="practice(wrongs())" ${w?'':'disabled'}><b>❌ Τα λάθη μου</b><small>${w} ερωτήσεις</small></button>
+    </div>
+    <p class="mut" style="margin-top:14px">Σειριακά από την ερώτηση #
+      <input type="number" id="from" min="1" max="760" value="1"> <button onclick="seq()">Πάμε</button></p>
+  </div>
+  <p class="mut" style="text-align:center"><button onclick="if(confirm('Σβήσιμο όλης της προόδου;')){S={st:{}};save();home()}">Μηδενισμός προόδου</button></p>`;
+}
+function seq(){const f=+document.getElementById('from').value||1;practice(Q.filter(q=>q.id>=f),true)}
+
+function practice(list,ordered){
+  if(!list.length){alert('Δεν υπάρχουν ερωτήσεις εδώ.');return}
+  run={mode:'p',list:ordered?list.slice():shuf(list),i:0,ok:0,bad:0};show();
+}
+function startExam(){
+  const pick=(c,n)=>shuf(Q.filter(q=>q.cat===c)).slice(0,n);
+  run={mode:'e',list:[...pick('A',50),...pick('B',30),...pick('C',20)],i:0,ans:{}};show();
+}
+function opts(q){
+  if(!run.ord)run.ord={};
+  if(!run.ord[q.id])run.ord[q.id]=q.o.map((t,i)=>i).filter(i=>q.o[i]);
+  return run.ord[q.id];
+}
+function show(){
+  const r=run,q=r.list[r.i],n=r.list.length;
+  const pct=r.i/n*100;
+  let top=r.mode==='p'?`✅ ${r.ok} &nbsp; ❌ ${r.bad}`:`Εξέταση`;
+  app.innerHTML=`<div class="card">
+   <div class="meta"><span>${CAT[q.cat]} · #${q.id}</span><span>${r.i+1} / ${n} &nbsp; ${top}</span></div>
+   <div class="bar"><i style="width:${pct}%"></i></div>
+   <div class="q">${esc(q.q)}</div>
+   ${q.img?`<img class="fig" src="${q.img}" alt="σχήμα">`:''}
+   <div id="opts">${opts(q).map(i=>`<button class="opt" data-i="${i}" onclick="pick(${i})">${i+1}. ${esc(q.o[i])}</button>`).join('')}</div>
+   <div class="row">
+     <button onclick="nav(-1)" ${r.i?'':'disabled'}>← Πίσω</button>
+     ${r.mode==='e'?`<button onclick="finish()">Τέλος εξέτασης</button>`:''}
+     <button class="pri" onclick="nav(1)">${r.i===n-1?(r.mode==='e'?'Βαθμολογία':'Τέλος'):'Επόμενη →'}</button>
+   </div></div>`;
+  const prev=r.mode==='e'?r.ans[q.id]:(r.done||{})[q.id];
+  if(prev!==undefined)mark(prev,r.mode==='p');
+}
+function mark(i,reveal){
+  const q=run.list[run.i];
+  document.querySelectorAll('.opt').forEach(b=>{
+    const k=+b.dataset.i;
+    if(reveal){b.disabled=true;if(k===q.a-1)b.classList.add('ok');else if(k===i)b.classList.add('bad')}
+    else b.style.borderColor=k===i?'var(--acc)':'';
+    if(!reveal&&k===i)b.style.background='#3a2c0b';
+  });
+}
+function pick(i){
+  const r=run,q=r.list[r.i];
+  if(r.mode==='e'){r.ans[q.id]=i;show();return}
+  r.done=r.done||{};
+  if(r.done[q.id]!==undefined)return;
+  r.done[q.id]=i;
+  const good=i===q.a-1;
+  good?r.ok++:r.bad++;
+  const s=S.st[q.id]||[0,0,0];s[good?0:1]++;s[2]=good?1:0;S.st[q.id]=s;save();
+  mark(i,true);
+}
+function nav(d){
+  const r=run;r.i+=d;
+  if(r.i>=r.list.length){r.mode==='e'?finish():endPractice();return}
+  if(r.i<0)r.i=0;show();window.scrollTo(0,0);
+}
+function endPractice(){
+  const r=run,t=r.ok+r.bad;
+  app.innerHTML=`<div class="card"><div class="big">${r.ok} / ${t}</div>
+  <p class="mut" style="text-align:center">σωστές σε αυτή την εξάσκηση</p>
+  <div class="row"><button onclick="home()">Αρχική</button><button class="pri" onclick="practice(wrongs())">Επανάληψη λαθών</button></div></div>`;
+}
+function finish(){
+  const r=run;let ok=0;const rows=[];
+  r.list.forEach(q=>{
+    const a=r.ans[q.id],good=a===q.a-1;
+    if(good)ok++;
+    const s=S.st[q.id]||[0,0,0];s[good?0:1]++;s[2]=good?1:0;S.st[q.id]=s;
+    if(!good)rows.push(`<div class="rev"><b>#${q.id}</b> ${esc(q.q)}<br>
+      <span class="w">Εσύ: ${a===undefined?'— (κενό)':esc(q.o[a])}</span><br>
+      <span class="c">Σωστό: ${esc(q.o[q.a-1])}</span></div>`);
+  });
+  save();
+  const pass=ok>=80;
+  app.innerHTML=`<div class="card"><div class="big ${pass?'pass':'fail'}">${ok} / 100</div>
+   <p style="text-align:center"><b class="${pass?'pass':'fail'}">${pass?'ΕΠΙΤΥΧΙΑ 🎉':'Χρειάζεσαι 80 για να περάσεις'}</b></p>
+   <div class="row"><button onclick="home()">Αρχική</button><button class="pri" onclick="startExam()">Νέα εξέταση</button></div></div>
+   ${rows.length?`<div class="card"><b>Λάθη (${rows.length})</b>${rows.join('')}</div>`:''}`;
+  window.scrollTo(0,0);
+}
+home();
+</script>
+</body>
+</html>
