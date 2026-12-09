@@ -115,6 +115,7 @@ function home(){
     <p class="mut" style="margin-top:14px">Σειριακά από την ερώτηση #
       <input type="number" id="from" min="1" max="760" value="1"> <button onclick="seq()">Πάμε</button></p>
   </div>
+  <p style="text-align:center"><a href="Radioerasitexnes-apantiseis.pdf" download><button class="pri">📄 Κατέβασε PDF με όλες τις απαντήσεις</button></a></p>
   <p class="mut" style="text-align:center"><button onclick="if(confirm('Σβήσιμο όλης της προόδου;')){S={st:{}};save();home()}">Μηδενισμός προόδου</button></p>`;
 }
 function seq(){const f=+document.getElementById('from').value||1;practice(Q.filter(q=>q.id>=f),true)}
